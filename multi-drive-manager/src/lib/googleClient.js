@@ -8,7 +8,7 @@ export const oauth2Client = new google.auth.OAuth2(
 
 export function getAuthUrl() {
   const scopes = [
-    'https://www.googleapis.com/auth/drive', // <--- IMPORTANT: Yahan '.readonly' NAHI hona chahiye
+    'https://www.googleapis.com/auth/drive', // Full Access (Delete/Edit ke liye zaroori)
     'https://www.googleapis.com/auth/userinfo.email',
     'https://www.googleapis.com/auth/userinfo.profile'
   ];
@@ -16,7 +16,7 @@ export function getAuthUrl() {
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: scopes,
-    prompt: 'consent', // Ye zaroori hai taaki Google dobara permission maange
+    prompt: 'consent', // Force permission screen
     include_granted_scopes: true
   });
 }

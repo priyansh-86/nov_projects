@@ -17,10 +17,9 @@ export async function POST(request) {
     const account = accounts.find(acc => acc.email === email);
 
     if (!account) {
-      return NextResponse.json({ error: 'Account not found for this file' }, { status: 404 });
+      return NextResponse.json({ error: 'Account not found' }, { status: 404 });
     }
 
-    // Auth credentials set karo
     oauth2Client.setCredentials({
       access_token: account.access_token,
       refresh_token: account.refresh_token,
@@ -28,7 +27,7 @@ export async function POST(request) {
 
     const drive = google.drive({ version: 'v3', auth: oauth2Client });
 
-    // Try to move to trash
+    // Move to Trash
     await drive.files.update({
       fileId: fileId,
       requestBody: { trashed: true },
@@ -37,7 +36,7 @@ export async function POST(request) {
     return NextResponse.json({ success: true });
 
   } catch (error) {
-    console.error('Delete API Error:', error.message); // Server terminal me error dikhega
+    console.error('Delete API Error:', error.message);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

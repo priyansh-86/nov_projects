@@ -9,6 +9,7 @@ import MeasurementDiagram from './MeasurementDiagram';
 // Chote 'i' button ke liye component jo details dikhata hai
 const InfoButton = ({ title, text }) => {
   const [isOpen, setIsOpen] = useState(false);
+  
   return (
     <div className="relative inline-flex items-center ml-2 z-20">
       <button 
@@ -17,6 +18,7 @@ const InfoButton = ({ title, text }) => {
       >
         <Info size={14} />
       </button>
+      
       {isOpen && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)}></div>
@@ -47,7 +49,7 @@ const BraCalculator = () => {
   const [selectedShape, setSelectedShape] = useState(null);
   const [visualMode, setVisualMode] = useState('graph'); // 'graph' or 'diagram'
 
-  // --- DATA 1: BRA TYPES (Full List) ---
+  // --- DATA 1: BRA TYPES (Full List & Expanded) ---
   const braTypes = [
     { 
       name: "T-Shirt Bra", 
@@ -81,7 +83,7 @@ const BraCalculator = () => {
     }
   ];
 
-  // --- DATA 2: BREAST SHAPES ---
+  // --- DATA 2: BREAST SHAPES (Expanded) ---
   const breastShapes = [
     { 
       id: 'round', 
@@ -109,7 +111,7 @@ const BraCalculator = () => {
     }
   ];
 
-  // --- DATA 3: FIT CHECK GUIDE ---
+  // --- DATA 3: FIT CHECK GUIDE (Expanded) ---
   const fitGuide = [
     { 
       title: "The Band", 
@@ -147,18 +149,19 @@ const BraCalculator = () => {
     // 2. Cup Calculation
     let diff = bInch - bandSize;
     let cupSize = '';
-    let volumeScale = 1; // Used for Visual Diagram scaling
+    // Scale for Side Profile Projection (Depth)
+    let projectionScale = 1; 
 
-    if (diff < 0.5) { cupSize = 'AA'; volumeScale = 0.8; }
-    else if (diff < 1.5) { cupSize = 'A'; volumeScale = 1.0; }
-    else if (diff < 2.5) { cupSize = 'B'; volumeScale = 1.2; }
-    else if (diff < 3.5) { cupSize = 'C'; volumeScale = 1.4; }
-    else if (diff < 4.5) { cupSize = 'D'; volumeScale = 1.6; }
-    else if (diff < 5.5) { cupSize = 'DD/E'; volumeScale = 1.8; }
-    else if (diff < 6.5) { cupSize = 'DDD/F'; volumeScale = 2.0; }
-    else if (diff < 7.5) { cupSize = 'G'; volumeScale = 2.2; }
-    else if (diff < 8.5) { cupSize = 'H'; volumeScale = 2.4; }
-    else { cupSize = 'I+'; volumeScale = 2.6; }
+    if (diff < 0.5) { cupSize = 'AA'; projectionScale = 0.5; }
+    else if (diff < 1.5) { cupSize = 'A'; projectionScale = 1.0; }
+    else if (diff < 2.5) { cupSize = 'B'; projectionScale = 1.5; }
+    else if (diff < 3.5) { cupSize = 'C'; projectionScale = 2.0; }
+    else if (diff < 4.5) { cupSize = 'D'; projectionScale = 2.5; }
+    else if (diff < 5.5) { cupSize = 'DD/E'; projectionScale = 3.0; }
+    else if (diff < 6.5) { cupSize = 'DDD/F'; projectionScale = 3.5; }
+    else if (diff < 7.5) { cupSize = 'G'; projectionScale = 4.0; }
+    else if (diff < 8.5) { cupSize = 'H'; projectionScale = 4.5; }
+    else { cupSize = 'I+'; projectionScale = 5.0; }
 
     // 3. Sister Sizes Calculation
     const sisterDownBand = bandSize - 2;
@@ -177,7 +180,7 @@ const BraCalculator = () => {
       sisterSizes: sisters,
       rawUb: ubInch.toFixed(1),
       rawB: bInch.toFixed(1),
-      volumeScale: volumeScale // Passing this for the simulation
+      projectionScale: projectionScale // Used for Side Profile SVG
     });
   };
 
@@ -223,7 +226,13 @@ const BraCalculator = () => {
               <div className="flex justify-center mb-6">
                 <div className="bg-white/40 p-1.5 rounded-xl flex shadow-inner border border-white/40">
                   {['inches', 'cm'].map((u) => (
-                    <button key={u} onClick={() => setUnit(u)} className={`px-6 py-2 rounded-lg text-sm font-bold transition-all capitalize ${unit === u ? 'bg-white shadow-md text-rose-500' : 'text-gray-500 hover:text-gray-700'}`}>{u}</button>
+                    <button 
+                      key={u} 
+                      onClick={() => setUnit(u)} 
+                      className={`px-6 py-2 rounded-lg text-sm font-bold transition-all capitalize ${unit === u ? 'bg-white shadow-md text-rose-500' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                      {u}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -231,7 +240,10 @@ const BraCalculator = () => {
               {/* Input Fields */}
               <div className="space-y-4">
                  <div className="flex justify-end">
-                  <button onClick={() => { setInfoTab('band'); setShowInfoModal(true); }} className="text-xs text-rose-500 font-bold hover:underline flex items-center gap-1 bg-white/50 px-3 py-1 rounded-full shadow-sm">
+                  <button 
+                    onClick={() => { setInfoTab('band'); setShowInfoModal(true); }} 
+                    className="text-xs text-rose-500 font-bold hover:underline flex items-center gap-1 bg-white/50 px-3 py-1 rounded-full shadow-sm"
+                  >
                     <Info size={14} /> Measurement Guide
                   </button>
                 </div>
@@ -241,7 +253,13 @@ const BraCalculator = () => {
                     <label className="text-sm font-bold text-gray-700 ml-1">1. Band (Underbust)</label>
                     <InfoButton title="Band Size" text="The numeric part (e.g., 32, 34). Determined by your ribcage measurement." />
                   </div>
-                  <input type="number" value={underbust} onChange={(e) => setUnderbust(e.target.value)} placeholder={unit === 'inches' ? "30" : "75"} className="glass-input pl-11 text-lg font-semibold" />
+                  <input 
+                    type="number" 
+                    value={underbust} 
+                    onChange={(e) => setUnderbust(e.target.value)} 
+                    placeholder={unit === 'inches' ? "30" : "75"} 
+                    className="glass-input pl-11 text-lg font-semibold" 
+                  />
                   <Ruler className="absolute left-3 top-[38px] w-4 h-4 text-rose-500 pointer-events-none" />
                 </div>
 
@@ -250,12 +268,22 @@ const BraCalculator = () => {
                     <label className="text-sm font-bold text-gray-700 ml-1">2. Bust (Overbust)</label>
                      <InfoButton title="Cup Size" text="The letter part (e.g., B, C). Determined by the difference between bust and band." />
                   </div>
-                  <input type="number" value={bust} onChange={(e) => setBust(e.target.value)} placeholder={unit === 'inches' ? "34" : "86"} className="glass-input pl-11 text-lg font-semibold" />
+                  <input 
+                    type="number" 
+                    value={bust} 
+                    onChange={(e) => setBust(e.target.value)} 
+                    placeholder={unit === 'inches' ? "34" : "86"} 
+                    className="glass-input pl-11 text-lg font-semibold" 
+                  />
                   <Sparkles className="absolute left-3 top-[38px] w-4 h-4 text-purple-500 pointer-events-none" />
                 </div>
               </div>
 
-              <button onClick={calculateSize} disabled={!underbust || !bust} className="glass-btn w-full mt-8 flex items-center justify-center gap-2 disabled:opacity-50">
+              <button 
+                onClick={calculateSize} 
+                disabled={!underbust || !bust} 
+                className="glass-btn w-full mt-8 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
                 Calculate <ArrowRight size={18} />
               </button>
             </div>
@@ -285,7 +313,12 @@ const BraCalculator = () => {
                   <p className="text-3xl font-extrabold text-purple-800">{result.cup}</p>
                 </div>
               </div>
-              <button onClick={reset} className="text-sm font-bold text-gray-500 hover:text-rose-600 flex items-center justify-center gap-2 mx-auto"><X size={16} /> Start Over</button>
+              <button 
+                onClick={reset} 
+                className="text-sm font-bold text-gray-500 hover:text-rose-600 flex items-center justify-center gap-2 mx-auto"
+              >
+                <X size={16} /> Start Over
+              </button>
             </div>
           )}
         </div>
@@ -300,12 +333,22 @@ const BraCalculator = () => {
                    <div className="flex justify-between items-center mb-4">
                       <h3 className="text-sm font-bold text-gray-700 flex items-center gap-2">
                         {visualMode === 'graph' ? <Activity size={16} className="text-purple-500" /> : <Eye size={16} className="text-purple-500" />}
-                        {visualMode === 'graph' ? 'Fit Graph' : 'Visual Simulation'}
+                        {visualMode === 'graph' ? 'Fit Graph' : 'Side Profile View'}
                       </h3>
                       {/* Toggle Switch */}
                       <div className="bg-white/50 p-1 rounded-lg flex border border-white/60">
-                         <button onClick={() => setVisualMode('graph')} className={`p-1.5 rounded-md transition-all ${visualMode === 'graph' ? 'bg-purple-100 text-purple-700 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}><Activity size={14}/></button>
-                         <button onClick={() => setVisualMode('diagram')} className={`p-1.5 rounded-md transition-all ${visualMode === 'diagram' ? 'bg-purple-100 text-purple-700 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}><Eye size={14}/></button>
+                         <button 
+                           onClick={() => setVisualMode('graph')} 
+                           className={`p-1.5 rounded-md transition-all ${visualMode === 'graph' ? 'bg-purple-100 text-purple-700 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+                         >
+                           <Activity size={14}/>
+                         </button>
+                         <button 
+                           onClick={() => setVisualMode('diagram')} 
+                           className={`p-1.5 rounded-md transition-all ${visualMode === 'diagram' ? 'bg-purple-100 text-purple-700 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+                         >
+                           <Eye size={14}/>
+                         </button>
                       </div>
                    </div>
 
@@ -329,32 +372,37 @@ const BraCalculator = () => {
                         <p className="text-[10px] text-gray-500 text-center mt-2">Graph represents the volume gap between Band and Bust.</p>
                      </div>
                    ) : (
-                     /* MODE 2: VISUAL SIMULATION (DIAGRAM) */
-                     <div className="h-56 w-full flex flex-col items-center justify-center animate-fadeIn relative">
-                        {/* Abstract Breast Representation based on Volume Scale */}
-                        <div className="flex gap-4 items-end justify-center mb-2">
-                           {/* Left */}
-                           <div 
-                             className="rounded-full bg-gradient-to-br from-rose-200 via-pink-300 to-purple-200 shadow-inner border border-white/40 backdrop-blur-sm transition-all duration-700"
-                             style={{ 
-                               width: `${80 * result.volumeScale}px`, 
-                               height: `${80 * result.volumeScale}px`,
-                               opacity: 0.8
-                             }}
-                           ></div>
-                           {/* Right */}
-                           <div 
-                             className="rounded-full bg-gradient-to-bl from-rose-200 via-pink-300 to-purple-200 shadow-inner border border-white/40 backdrop-blur-sm transition-all duration-700"
-                             style={{ 
-                               width: `${80 * result.volumeScale}px`, 
-                               height: `${80 * result.volumeScale}px`,
-                               opacity: 0.8 
-                             }}
-                           ></div>
-                        </div>
-                        <div className="text-center z-10 bg-white/60 px-4 py-1 rounded-full border border-white/50">
-                           <p className="text-xs font-bold text-purple-800">Visual Volume Estimate</p>
-                           <p className="text-[10px] text-gray-600">Based on {result.cup} Cup ratio</p>
+                     /* MODE 2: NEW SIDE PROFILE DIAGRAM */
+                     <div className="h-56 w-full flex flex-col items-center justify-center animate-fadeIn relative bg-white/30 rounded-2xl">
+                        <svg viewBox="0 0 200 160" className="w-full h-full max-w-[250px] drop-shadow-sm">
+                           <defs>
+                              <linearGradient id="breastGrad" x1="0" y1="0" x2="1" y2="0">
+                                 <stop offset="0%" stopColor="#ffe4e6" />
+                                 <stop offset="100%" stopColor="#fda4af" />
+                              </linearGradient>
+                           </defs>
+                           {/* Chest Wall Line */}
+                           <line x1="40" y1="20" x2="40" y2="140" stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 5" />
+                           <text x="10" y="85" fontSize="8" fill="#64748b" transform="rotate(-90 10,85)" fontWeight="bold">CHEST WALL</text>
+
+                           {/* Breast Curve (Dynamic based on projectionScale) */}
+                           {/* M startX startY Q controlX controlY endX endY */}
+                           {/* The Control X (40 + scale) determines how far it sticks out */}
+                           <path 
+                             d={`M40 40 Q ${40 + (result.projectionScale * 25)} 80 40 120`} 
+                             fill="url(#breastGrad)" 
+                             stroke="#be185d" 
+                             strokeWidth="2"
+                           />
+                           
+                           {/* Projection Measurement Line */}
+                           <line x1="40" y1="80" x2={40 + (result.projectionScale * 12.5)} y2="80" stroke="#701a75" strokeWidth="1" />
+                           <circle cx={40 + (result.projectionScale * 12.5)} cy="80" r="2" fill="#701a75" />
+                           <text x={50 + (result.projectionScale * 12.5)} y="82" fontSize="10" fill="#701a75" fontWeight="bold">Depth</text>
+                        </svg>
+                        <div className="absolute bottom-2 text-center">
+                           <p className="text-xs font-bold text-purple-800">Side Profile View</p>
+                           <p className="text-[10px] text-gray-600">Shows how much cup projects from chest</p>
                         </div>
                      </div>
                    )}
@@ -383,14 +431,21 @@ const BraCalculator = () => {
                     <h4 className="text-sm font-bold text-indigo-800 flex items-center gap-2">
                       Identify Your Shape
                     </h4>
-                    <button onClick={() => setShowShapeHelp(true)} className="text-[10px] font-bold text-indigo-500 bg-white px-2 py-1 rounded-full hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1">
+                    <button 
+                      onClick={() => setShowShapeHelp(true)} 
+                      className="text-[10px] font-bold text-indigo-500 bg-white px-2 py-1 rounded-full hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1"
+                    >
                       <HelpCircle size={10} /> How to know?
                     </button>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-2 mb-4">
                      {breastShapes.map((shape) => (
-                       <button key={shape.id} onClick={() => setSelectedShape(shape)} className={`text-xs p-2 rounded-xl border transition-all ${selectedShape?.id === shape.id ? 'bg-indigo-500 text-white border-indigo-600 shadow-md' : 'bg-white/60 text-gray-600 border-white/50 hover:bg-white'}`}>
+                       <button 
+                         key={shape.id} 
+                         onClick={() => setSelectedShape(shape)} 
+                         className={`text-xs p-2 rounded-xl border transition-all ${selectedShape?.id === shape.id ? 'bg-indigo-500 text-white border-indigo-600 shadow-md' : 'bg-white/60 text-gray-600 border-white/50 hover:bg-white'}`}
+                       >
                          {shape.name}
                        </button>
                      ))}
@@ -410,18 +465,21 @@ const BraCalculator = () => {
                   )}
                 </div>
 
-                {/* --- 4. STYLES (ALL SHOWN - NO CUTS) --- */}
+                {/* --- 4. STYLES (Full List - Mapped) --- */}
                 <div className="space-y-4">
                   <h4 className="text-sm font-bold text-gray-700 ml-1">Styles For You</h4>
                   {braTypes.map((type, index) => (
                     <div key={index} className="bg-white/50 hover:bg-white/80 transition-all p-4 rounded-2xl border border-white/50 flex gap-3 items-start hover:shadow-md cursor-default">
                       <div className={`mt-0.5 p-1.5 rounded-lg ${type.color} bg-opacity-20`}><Heart size={14} className="fill-current" /></div>
-                      <div><h4 className="text-sm font-bold text-gray-800">{type.name}</h4><p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{type.desc}</p></div>
+                      <div>
+                        <h4 className="text-sm font-bold text-gray-800">{type.name}</h4>
+                        <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{type.desc}</p>
+                      </div>
                     </div>
                   ))}
                 </div>
 
-                {/* --- 5. FIT CHECK GUIDE (RESTORED) --- */}
+                {/* --- 5. FIT CHECK GUIDE (Full List - Mapped) --- */}
                 <div>
                    <h4 className="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2 mt-6">
                       <ThumbsUp className="w-4 h-4 text-teal-500" /> Fit Check
@@ -460,7 +518,7 @@ const BraCalculator = () => {
         </div>
       )}
 
-      {/* 2. SHAPE HELP MODAL */}
+      {/* 2. SHAPE HELP MODAL (Content Expanded) */}
       {showShapeHelp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fadeIn" onClick={() => setShowShapeHelp(false)}>
            <div className="glass-panel max-w-sm w-full relative shadow-2xl overflow-hidden p-6" onClick={e => e.stopPropagation()}>
